@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ExperCard Solutions - Taller Electricidad Automotriz</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0a0f; --surface: #141419; --surface-raised: #1e1e26; --surface-muted: #25252e;
+    --text: #f0f0f5; --text2: #a0a0b0; --text3: #6b6b7b; --border: #2a2a35;
+    --accent: #3b82f6; --accent-glow: rgba(59,130,246,0.2); --danger: #ef4444;
+    --warning: #f59e0b; --success: #22c55e; --purple: #a855f7; --teal: #14b8a6;
+    --gold: #fbbf24; --rose: #fb7185;
+    --radius: 16px; --radius-sm: 10px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  .hidden { display: none !important; }
+  .fade-in { animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 12px rgba(59,130,246,0.15); } 50% { box-shadow: 0 0 24px rgba(59,130,246,0.35); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+  /* ===== LOGIN ===== */
+  #loginScreen { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(160deg, #07070a 0%, #12121a 50%, #0f0f14 100%); padding: 24px; position: relative; }
+  #loginScreen::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 30%, rgba(59,130,246,0.08) 0%, transparent 60%); pointer-events: none; }
+  .login-logo-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 36px; position: relative; z-index: 1; }
+  .login-logo-icon { width: 60px; height: 60px; background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%); border: 1.5px solid var(--accent); border-radius: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(59,130,246,0.25), inset 0 1px 0 rgba(255,255,255,0.05); animation: float 3s ease-in-out infinite; }
+  .login-logo-icon svg { width: 32px; height: 32px; }
+  .login-logo-text { text-align: left; }
+  .login-logo-text .brand { font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -0.5px; line-height: 1; }
+  .login-logo-text .sub { font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 2.5px; margin-top: 3px; }
+  .login-subtitle { color: var(--text3); font-size: 14px; margin-bottom: 44px; text-align: center; position: relative; z-index: 1; }
+  .pin-display { display: flex; gap: 18px; margin-bottom: 40px; }
+  .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #3f3f50; background: transparent; transition: all 0.25s cubic-bezier(0.4,0,0.2,1); }
+  .pin-dot.filled { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 12px var(--accent-glow); transform: scale(1.1); }
+  .pin-dot.error { border-color: var(--danger); background: var(--danger); animation: shake 0.4s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-6px);} 40%{transform:translateX(6px);} 60%{transform:translateX(-4px);} 80%{transform:translateX(4px);} }
+  .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 290px; }
+  .pin-key { width: 80px; height: 80px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 22px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; font-family: inherit; position: relative; overflow: hidden; }
+  .pin-key::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.06), transparent 70%); pointer-events: none; }
+  .pin-key:hover { background: var(--surface-raised); border-color: var(--text3); transform: translateY(-1px); }
+  .pin-key:active { background: var(--surface-muted); transform: scale(0.94); }
+  .pin-key.del { font-size: 14px; color: var(--text3); background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.3); }
+  .pin-key.del:hover { background: rgba(239,68,68,0.15); border-color: var(--danger); color: var(--danger); }
+  .login-error { color: var(--danger); font-size: 13px; margin-top: 24px; opacity: 0; transition: opacity 0.3s; font-weight: 500; }
+  .login-error.show { opacity: 1; }
+
+  /* ===== APP ===== */
+  #appScreen { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); position: relative; }
+  .app-header { background: rgba(20,20,25,0.85); backdrop-filter: blur(20px); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  .app-logo { display: flex; align-items: center; gap: 10px; }
+  .app-logo-icon { width: 38px; height: 38px; background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%); border: 1px solid var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 14px rgba(59,130,246,0.2); }
+  .app-logo-icon svg { width: 22px; height: 22px; }
+  .app-logo-text .brand { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1; }
+  .app-logo-text .sub { font-size: 9px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 1.5px; }
+  .user-badge { display: flex; align-items: center; gap: 8px; }
+  .user-name { font-size: 13px; font-weight: 500; color: var(--text2); }
+  .user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #1e40af); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; box-shadow: 0 2px 8px rgba(59,130,246,0.3); }
+  .app-content { flex: 1; overflow-y: auto; padding: 18px; padding-bottom: 100px; }
+
+  .page-title { font-size: 22px; font-weight: 700; margin-bottom: 20px; letter-spacing: -0.3px; }
+  .search-bar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 18px; transition: border-color 0.2s; }
+  .search-bar:focus-within { border-color: var(--accent); }
+  .search-bar svg { color: var(--text3); flex-shrink: 0; }
+  .search-bar input { border: none; background: transparent; outline: none; font-size: 15px; width: 100%; font-family: inherit; color: var(--text); }
+  .search-bar input::placeholder { color: var(--text3); }
+  .section-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .section-label::before { content: ''; display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+
+  /* ===== CARDS & GRIDS ===== */
+  .categories-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 24px; }
+  .cat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 8px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+  .cat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: transparent; transition: all 0.2s; }
+  .cat-card:hover { border-color: var(--text3); transform: translateY(-2px); background: var(--surface-raised); }
+  .cat-card.active { border-color: var(--accent); background: linear-gradient(180deg, var(--surface) 0%, rgba(59,130,246,0.06) 100%); }
+  .cat-card.active::before { background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+  .cat-icon-wrap { width: 40px; height: 40px; margin: 0 auto 8px; background: var(--surface-muted); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .cat-icon-wrap svg { width: 22px; height: 22px; color: var(--text); }
+  .cat-name { font-size: 10px; font-weight: 600; color: var(--text); line-height: 1.2; }
+  .cat-count { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+
+  .stock-list { margin-bottom: 20px; }
+  .stock-item { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden; }
+  .stock-item:hover { border-color: var(--text3); background: var(--surface-raised); }
+  .stock-item::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; transition: all 0.2s; }
+  .stock-item.stock-ok::after { background: var(--success); }
+  .stock-item.stock-low::after { background: var(--warning); }
+  .stock-item.stock-critical::after { background: var(--danger); }
+  .stock-item.stock-out::after { background: var(--danger); opacity: 0.6; }
+  .stock-thumb { width: 48px; height: 48px; border-radius: 12px; background: var(--surface-muted); display: flex; align-items: center; justify-content: center; color: var(--text3); flex-shrink: 0; }
+  .stock-info { flex: 1; min-width: 0; }
+  .stock-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 20px; }
+  .stock-meta { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .stock-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .badge { font-size: 10px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .badge-ok { background: rgba(34,197,94,0.12); color: var(--success); }
+  .badge-low { background: rgba(245,158,11,0.12); color: var(--warning); }
+  .badge-critical { background: rgba(239,68,68,0.12); color: var(--danger); }
+  .badge-out { background: var(--danger); color: #fff; }
+  .btn-sm { font-size: 11px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-raised); color: var(--text2); cursor: pointer; font-family: inherit; font-weight: 500; transition: all 0.15s; }
+  .btn-sm:hover { border-color: var(--text); color: var(--text); }
+
+  .delete-action-btn { background: none; border: none; color: var(--text3); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: all 0.15s; }
+  .delete-action-btn:hover { color: var(--danger); background: rgba(239,68,68,0.1); }
+
+  /* ===== REPAIR CARDS ===== */
+  .repair-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 12px; cursor: pointer; transition: all 0.15s; position: relative; overflow: hidden; }
+  .repair-card:hover { border-color: var(--text3); background: var(--surface-raised); }
+  .repair-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; padding-right: 28px; }
+  .repair-plate { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: 1px; }
+  .repair-status { font-size: 10px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .repair-status.en-curso { background: rgba(59,130,246,0.12); color: var(--accent); }
+  .repair-status.completado { background: rgba(34,197,94,0.12); color: var(--success); }
+  .repair-status.pendiente { background: rgba(245,158,11,0.12); color: var(--warning); }
+  .repair-info { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .repair-info strong { color: var(--text); font-weight: 600; }
+  .repair-meta { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--text3); }
+  .repair-meta span { display: flex; align-items: center; gap: 4px; }
+  .repair-meta svg { width: 14px; height: 14px; }
+  .repair-parts { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .repair-parts-title { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; margin-bottom: 6px; }
+  .part-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: 11px; margin-right: 6px; margin-bottom: 4px; }
+  .repair-delete-btn { position: absolute; top: 16px; right: 16px; }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav { display: flex; justify-content: space-around; align-items: center; padding: 10px 0 22px; background: rgba(20,20,25,0.9); backdrop-filter: blur(20px); border-top: 1px solid var(--border); position: sticky; bottom: 0; z-index: 10; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--text3); cursor: pointer; padding: 4px 14px; border-radius: 10px; border: none; background: none; font-family: inherit; transition: all 0.15s; }
+  .nav-item svg { width: 22px; height: 22px; transition: all 0.15s; }
+  .nav-item.active { color: var(--accent); font-weight: 600; }
+  .nav-item.active svg { filter: drop-shadow(0 0 5px rgba(59,130,246,0.5)); }
+
+  /* ===== FORMS ===== */
+  .back-btn { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--text2); margin-bottom: 18px; cursor: pointer; border: none; background: none; padding: 4px 0; font-family: inherit; }
+  .back-btn:hover { color: var(--text); }
+  .detail-title { font-size: 20px; font-weight: 700; margin-bottom: 18px; }
+  .detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 14px; }
+  .detail-row { display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; }
+  .detail-row:not(:last-child) { border-bottom: 1px solid var(--border); }
+  .detail-label { color: var(--text3); }
+  .detail-value { font-weight: 600; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 11px; font-weight: 700; color: var(--text3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 15px; font-family: inherit; background: var(--surface); color: var(--text); transition: border-color 0.2s; }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+  .btn-primary { width: 100%; padding: 16px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 8px; box-shadow: 0 4px 20px rgba(59,130,246,0.25); transition: all 0.2s; position: relative; overflow: hidden; }
+  .btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0.1), transparent); pointer-events: none; }
+  .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(59,130,246,0.35); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-danger { width: 100%; padding: 16px; background: var(--danger); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 8px; transition: all 0.2s; }
+  .btn-danger:hover { opacity: 0.9; }
+  .btn-secondary { width: 100%; padding: 16px; background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 8px; transition: all 0.2s; }
+  .btn-secondary:hover { border-color: var(--text3); }
+  .btn-outline { width: 100%; padding: 14px; background: transparent; color: var(--accent); border: 1px solid var(--accent); border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 8px; transition: all 0.2s; }
+  .btn-outline:hover { background: rgba(59,130,246,0.08); }
+  .btn-small { padding: 8px 16px; border-radius: 8px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+  .btn-small.primary { background: var(--accent); color: #fff; }
+  .btn-small.danger { background: var(--danger); color: #fff; }
+  .btn-small.secondary { background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); }
+
+  .fab { position: fixed; bottom: 90px; right: 20px; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; border: none; font-size: 28px; cursor: pointer; box-shadow: 0 4px 24px rgba(59,130,246,0.4); display: flex; align-items: center; justify-content: center; z-index: 20; transition: all 0.2s; animation: pulse-glow 2s ease-in-out infinite; }
+  .fab:hover { transform: scale(1.05); }
+  .fab:active { transform: scale(0.95); }
+
+  /* ===== MODAL ===== */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: flex-end; justify-content: center; z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal-content { background: var(--surface); width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 24px; max-height: 90vh; overflow-y: auto; border-top: 1px solid var(--border); transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1); }
+  .modal-overlay.show .modal-content { transform: translateY(0); }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .modal-title { font-size: 18px; font-weight: 700; }
+  .modal-close { background: none; border: none; font-size: 28px; cursor: pointer; color: var(--text3); line-height: 1; transition: color 0.15s; }
+  .modal-close:hover { color: var(--text); }
+
+  /* ===== STATS & DASHBOARD ===== */
+  .dash-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+  .dash-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 18px; text-align: center; transition: all 0.2s; }
+  .dash-card:hover { border-color: var(--text3); }
+  .dash-number { font-size: 28px; font-weight: 700; }
+  .dash-number.accent { color: var(--accent); }
+  .dash-number.success { color: var(--success); }
+  .dash-number.warning { color: var(--warning); }
+  .dash-number.danger { color: var(--danger); }
+  .dash-label { font-size: 12px; color: var(--text3); margin-top: 6px; }
+
+  .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface-raised); color: var(--text); padding: 12px 24px; border-radius: 12px; font-size: 14px; opacity: 0; transition: all 0.3s; z-index: 60; pointer-events: none; border: 1px solid var(--border); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===== REPORTS & CHARTS ===== */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; transition: all 0.2s; }
+  .stat-card:hover { border-color: var(--text3); }
+  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-value.positive { color: var(--success); }
+  .stat-value.negative { color: var(--danger); }
+  .stat-value.neutral { color: var(--accent); }
+  .stat-value.gold { color: var(--gold); }
+  .stat-label { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .chart-container { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 16px; }
+  .chart-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .chart-title svg { width: 16px; height: 16px; color: var(--accent); }
+
+  /* Bar Chart */
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 140px; padding: 0 4px; }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bar-stack { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 6px; overflow: hidden; }
+  .bar-profit { background: var(--success); }
+  .bar-loss { background: var(--danger); }
+  .bar-label { font-size: 10px; color: var(--text3); text-align: center; }
+
+  /* Line Chart SVG */
+  .line-chart { height: 160px; position: relative; }
+  .line-chart svg { width: 100%; height: 100%; }
+
+  /* Donut Chart */
+  .donut-wrap { display: flex; align-items: center; justify-content: center; padding: 16px 0; }
+  .donut-chart { width: 140px; height: 140px; border-radius: 50%; position: relative; transition: transform 0.3s; }
+  .donut-chart:hover { transform: scale(1.03); }
+  .donut-hole { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90px; height: 90px; background: var(--surface); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .donut-value { font-size: 18px; font-weight: 700; }
+  .donut-label { font-size: 10px; color: var(--text3); }
+  .donut-legend { display: flex; gap: 16px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* ===== PROJECTION CARDS (NUEVO) ===== */
+  .projection-card { background: linear-gradient(135deg, rgba(59,130,246,0.06), rgba(168,85,247,0.04)); border: 1px solid rgba(59,130,246,0.15); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 12px; transition: all 0.2s; }
+  .projection-card:hover { border-color: rgba(59,130,246,0.3); transform: translateY(-1px); }
+  .projection-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .projection-title { font-size: 13px; font-weight: 600; color: var(--accent); }
+  .projection-badge { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; background: rgba(34,197,94,0.12); color: var(--success); }
+  .projection-badge.warning { background: rgba(245,158,11,0.12); color: var(--warning); }
+  .projection-badge.danger { background: rgba(239,68,68,0.12); color: var(--danger); }
+  .projection-text { font-size: 12px; color: var(--text2); line-height: 1.5; margin-bottom: 10px; }
+  .projection-bar-bg { width: 100%; height: 6px; background: var(--surface-muted); border-radius: 3px; overflow: hidden; }
+  .projection-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .projection-bar-fill.success { background: linear-gradient(90deg, var(--success), #4ade80); }
+  .projection-bar-fill.warning { background: linear-gradient(90deg, var(--warning), #fbbf24); }
+  .projection-bar-fill.danger { background: linear-gradient(90deg, var(--danger), #f87171); }
+  .projection-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: var(--text3); }
+
+  /* Savings Card */
+  .savings-card { background: linear-gradient(135deg, rgba(34,197,94,0.08), rgba(20,184,166,0.04)); border: 1px solid rgba(34,197,94,0.2); border-radius: var(--radius-sm); padding: 18px; margin-bottom: 14px; }
+  .savings-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .savings-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(34,197,94,0.15); display: flex; align-items: center; justify-content: center; }
+  .savings-icon svg { width: 20px; height: 20px; color: var(--success); }
+  .savings-title { font-size: 14px; font-weight: 700; color: var(--success); }
+  .savings-amount { font-size: 28px; font-weight: 700; color: var(--success); margin-bottom: 4px; }
+  .savings-sub { font-size: 12px; color: var(--text3); }
+  .savings-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13px; border-bottom: 1px solid rgba(34,197,94,0.1); }
+  .savings-row:last-child { border-bottom: none; }
+
+  /* Growth Card */
+  .growth-card { background: linear-gradient(135deg, rgba(168,85,247,0.08), rgba(59,130,246,0.04)); border: 1px solid rgba(168,85,247,0.2); border-radius: var(--radius-sm); padding: 18px; margin-bottom: 14px; }
+  .growth-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .growth-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(168,85,247,0.15); display: flex; align-items: center; justify-content: center; }
+  .growth-icon svg { width: 20px; height: 20px; color: var(--purple); }
+  .growth-title { font-size: 14px; font-weight: 700; color: var(--purple); }
+  .growth-amount { font-size: 28px; font-weight: 700; color: var(--purple); margin-bottom: 4px; }
+  .growth-sub { font-size: 12px; color: var(--text3); }
+
+  /* ===== ALERTS ===== */
+  .alert-banner { background: linear-gradient(90deg, rgba(239,68,68,0.1), rgba(245,158,11,0.05)); border: 1px solid rgba(239,68,68,0.25); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .alert-banner svg { color: var(--danger); flex-shrink: 0; }
+  .alert-banner .alert-text { font-size: 13px; color: var(--text2); }
+  .alert-banner .alert-text strong { color: var(--danger); }
+
+  .out-stock-banner { background: linear-gradient(90deg, rgba(239,68,68,0.12), rgba(239,68,68,0.04)); border: 1px solid rgba(239,68,68,0.3); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; animation: pulse 2.5s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.75; } }
+  .out-stock-banner svg { color: var(--danger); flex-shrink: 0; }
+  .out-stock-banner .out-text { font-size: 13px; color: var(--danger); font-weight: 600; }
+
+  /* ===== EMPTY STATE ===== */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-state svg { margin-bottom: 12px; opacity: 0.5; }
+
+  /* ===== TOP PRODUCTS ===== */
+  .top-product { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .top-product:last-child { border-bottom: none; }
+  .top-rank { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-muted); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--accent); }
+  .top-rank.first { background: linear-gradient(135deg, #fbbf24, #d97706); color: #fff; }
+  .top-rank.second { background: linear-gradient(135deg, #a1a1aa, #71717a); color: #fff; }
+  .top-rank.third { background: linear-gradient(135deg, #b45309, #92400e); color: #fff; }
+  .top-info { flex: 1; }
+  .top-name { font-size: 13px; font-weight: 600; }
+  .top-meta { font-size: 11px; color: var(--text3); }
+  .top-bar-bg { width: 100%; height: 4px; background: var(--surface-muted); border-radius: 2px; margin-top: 4px; }
+  .top-bar-fill { height: 100%; border-radius: 2px; background: var(--accent); }
+  .top-count { font-size: 13px; font-weight: 700; color: var(--accent); }
+
+  /* ===== RECOMMENDATIONS ===== */
+  .rec-card { background: linear-gradient(135deg, rgba(59,130,246,0.06), rgba(168,85,247,0.04)); border: 1px solid rgba(59,130,246,0.15); border-radius: var(--radius-sm); padding: 14px; margin-bottom: 10px; transition: all 0.2s; }
+  .rec-card:hover { border-color: rgba(59,130,246,0.3); }
+  .rec-title { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+  .rec-text { font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .rec-tag { display: inline-block; background: rgba(59,130,246,0.12); color: var(--accent); padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-top: 6px; }
+
+  /* ===== REPORT TABS ===== */
+  .report-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .report-tab { flex: 1; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text2); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; text-align: center; transition: all 0.2s; }
+  .report-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 4px 12px rgba(59,130,246,0.25); }
+  .report-tab:hover:not(.active) { border-color: var(--text3); }
+
+  /* ===== WEEKLY GRID ===== */
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
+  .week-day { text-align: center; padding: 8px 4px; background: var(--surface-muted); border-radius: 6px; transition: all 0.2s; }
+  .week-day:hover { background: var(--surface-raised); }
+  .week-day-name { font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+  .week-day-val { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .week-day-label { font-size: 9px; color: var(--text3); }
+  .week-day.highlight { background: rgba(59,130,246,0.12); }
+  .week-day.highlight .week-day-name { color: var(--accent); }
+
+  /* ===== PHOTOS & SIGNATURE ===== */
+  .photo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .photo-box { aspect-ratio: 4/3; background: var(--surface-muted); border: 2px dashed var(--border); border-radius: var(--radius-sm); display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text3); cursor: pointer; overflow: hidden; position: relative; transition: all 0.2s; }
+  .photo-box:hover { border-color: var(--accent); background: rgba(59,130,246,0.03); }
+  .photo-box img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
+  .photo-box .photo-label { font-size: 11px; font-weight: 600; margin-top: 4px; z-index: 1; }
+  .photo-box.has-photo { border-style: solid; border-color: var(--accent); }
+  .photo-box .remove-photo { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; background: var(--danger); color: #fff; border: none; border-radius: 50%; font-size: 14px; cursor: pointer; z-index: 2; display: flex; align-items: center; justify-content: center; }
+  .photo-input { display: none; }
+
+  .signature-pad { width: 100%; height: 120px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: crosshair; touch-action: none; }
+  .signature-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .signature-label { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .signature-display { width: 100%; height: 80px; background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .signature-display img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .signature-display .no-sig { color: var(--text3); font-size: 12px; }
+
+  /* ===== TABS ===== */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .tab { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text3); cursor: pointer; border: none; background: none; font-family: inherit; transition: all 0.15s; }
+  .tab.active { background: var(--surface-muted); color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text2); }
+
+  /* ===== PROFIT ROWS ===== */
+  .profit-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+  .profit-row:last-child { border-bottom: none; }
+  .profit-label { color: var(--text2); }
+  .profit-value { font-weight: 600; }
+  .profit-value.gain { color: var(--success); }
+  .profit-value.loss { color: var(--danger); }
+
+  /* ===== INVENTORY DIGITAL FEATURES ===== */
+  .inv-digital-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px 16px; background: linear-gradient(135deg, rgba(59,130,246,0.08), rgba(20,184,166,0.04)); border: 1px solid rgba(59,130,246,0.15); border-radius: var(--radius-sm); }
+  .inv-digital-header svg { width: 24px; height: 24px; color: var(--accent); }
+  .inv-digital-header h3 { font-size: 14px; font-weight: 700; color: var(--accent); }
+  .inv-digital-header p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  .trend-indicator { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; }
+  .trend-up { color: var(--success); }
+  .trend-down { color: var(--danger); }
+  .trend-flat { color: var(--text3); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface-muted); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+</style>
+</head>
+<body>
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="loginScreen" class="fade-in">
+    <div class="login-logo-wrap">
+      <div class="login-logo-icon">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 50 L18 40 Q22 30 35 28 L65 28 Q78 30 82 40 L85 50 Q92 53 92 60 L90 68 Q88 70 80 70 L20 70 Q12 70 10 68 L8 60 Q8 53 15 50 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+          <path d="M22 40 L35 31 L65 31 L78 40 Z" fill="#1e3a5f"/>
+          <rect x="18" y="52" width="14" height="6" rx="2" fill="#fff" opacity="0.9"/>
+          <rect x="68" y="52" width="14" height="6" rx="2" fill="#fff" opacity="0.9"/>
+          <rect x="36" y="53" width="28" height="8" rx="2" fill="#0f172a"/>
+          <circle cx="25" cy="70" r="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+          <circle cx="25" cy="70" r="4" fill="#64748b"/>
+          <circle cx="75" cy="70" r="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+          <circle cx="75" cy="70" r="4" fill="#64748b"/>
+        </svg>
+      </div>
+      <div class="login-logo-text">
+        <div class="brand">ExperCard</div>
+        <div class="sub">Taller Eléctrico</div>
+      </div>
+    </div>
+    <div class="login-subtitle">Ingresa tu código PIN de acceso</div>
+
+    <div class="pin-display">
+      <div class="pin-dot" id="dot1"></div>
+      <div class="pin-dot" id="dot2"></div>
+      <div class="pin-dot" id="dot3"></div>
+      <div class="pin-dot" id="dot4"></div>
+    </div>
+
+    <div class="pin-pad">
+      <button class="pin-key" onclick="pressPin('1')">1</button>
+      <button class="pin-key" onclick="pressPin('2')">2</button>
+      <button class="pin-key" onclick="pressPin('3')">3</button>
+      <button class="pin-key" onclick="pressPin('4')">4</button>
+      <button class="pin-key" onclick="pressPin('5')">5</button>
+      <button class="pin-key" onclick="pressPin('6')">6</button>
+      <button class="pin-key" onclick="pressPin('7')">7</button>
+      <button class="pin-key" onclick="pressPin('8')">8</button>
+      <button class="pin-key" onclick="pressPin('9')">9</button>
+      <div style="width:80px; height:80px;"></div>
+      <button class="pin-key" onclick="pressPin('0')">0</button>
+      <button class="pin-key del" onclick="pressPin('del')">BORRAR</button>
+    </div>
+
+    <div id="loginError" class="login-error">PIN Incorrecto. Intenta de nuevo.</div>
+  </div>
+
+  <!-- ===== APP SCREEN ===== -->
+  <div id="appScreen" class="hidden">
+    <header class="app-header">
+      <div class="app-logo">
+        <div class="app-logo-icon">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M15 50 L18 40 Q22 30 35 28 L65 28 Q78 30 82 40 L85 50 Q92 53 92 60 L90 68 Q88 70 80 70 L20 70 Q12 70 10 68 L8 60 Q8 53 15 50 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+            <path d="M22 40 L35 31 L65 31 L78 40 Z" fill="#1e3a5f"/>
+            <rect x="18" y="52" width="14" height="6" rx="2" fill="#fff" opacity="0.9"/>
+            <rect x="68" y="52" width="14" height="6" rx="2" fill="#fff" opacity="0.9"/>
+            <circle cx="25" cy="70" r="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <circle cx="75" cy="70" r="10" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="app-logo-text">
+          <div class="brand">ExperCard</div>
+          <div class="sub">ELECTRICIDAD</div>
+        </div>
+      </div>
+      <div class="user-badge">
+        <span class="user-name">Felipe R.</span>
+        <div class="user-avatar">FR</div>
+      </div>
+    </header>
+
+    <main class="app-content" id="appContent"></main>
+
+    <button class="fab" id="fabButton" onclick="openAddModal()">+</button>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-repairs" onclick="switchTab('repairs')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <span>Servicios</span>
+      </button>
+      <button class="nav-item" id="nav-stock" onclick="switchTab('stock')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <span>Inventario</span>
+      </button>
+      <button class="nav-item" id="nav-reports" onclick="switchTab('reports')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Reportes</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast">Guardado con éxito</div>
+
+  <div id="addModal" class="modal-overlay" onclick="closeModalOnOuterClick(event)">
+    <div class="modal-content fade-in">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">Nuevo Servicio</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modalFormContainer"></div>
+    </div>
+  </div>
+
+
+  <script>
+    // ==================== CONFIGURACIÓN ====================
+    let currentPin = '';
+    const correctPin = '1234';
+    let currentActiveTab = 'repairs';
+    let currentReportTab = 'overview';
+
+    // ==================== DATOS INICIALES ====================
+    let repairs = JSON.parse(localStorage.getItem('ec_repairs')) || [
+      {
+        id: 'rep1', plate: 'HNX-4422', brand: 'Chevrolet Camaro', owner: 'Carlos Gómez', phone: '0987654321',
+        issue: 'Fallo general de luces y alternador no carga batería. Revisión completa del sistema eléctrico.',
+        status: 'en-curso', price: 120.00, cost: 45.00, parts: ['Alternador Remanufacturado', 'Fusible 15A'],
+        date: '12 Jul, 14:30', photos: [], signature: '', laborHours: 3
+      },
+      {
+        id: 'rep2', plate: 'PBA-9012', brand: 'Toyota Hilux', owner: 'María Larrea', phone: '0991234567',
+        issue: 'Instalación de barra LED frontal e interruptor independiente. Cableado adicional.',
+        status: 'pendiente', price: 75.00, cost: 28.00, parts: ['Relé de Alta Potencia', 'Interruptor On/Off'],
+        date: '13 Jul, 09:15', photos: [], signature: '', laborHours: 2
+      },
+      {
+        id: 'rep3', plate: 'GXY-7781', brand: 'Nissan Sentra', owner: 'Pedro Vargas', phone: '0977123456',
+        issue: 'Cambio de batería y revisión de alternador. Limpieza de bornes.',
+        status: 'completado', price: 95.00, cost: 55.00, parts: ['Batería Bosch 12V'],
+        date: '10 Jul, 16:00', photos: [], signature: '', laborHours: 1.5
+      }
+    ];
+
+    let stock = JSON.parse(localStorage.getItem('ec_stock')) || [
+      { id: 'st1', name: 'Alternador 12V Universal', category: 'Alternadores', qty: 3, minQty: 2, price: 95.00, cost: 55.00, location: 'Estante A-3', salesCount: 2, lastRestock: '2026-06-15' },
+      { id: 'st2', name: 'Batería Bosch 12V 13 Placas', category: 'Baterías', qty: 1, minQty: 3, price: 110.00, cost: 75.00, location: 'Piso Zona B', salesCount: 5, lastRestock: '2026-06-20' },
+      { id: 'st3', name: 'Fusible plano 15A (Caja x50)', category: 'Fusibles', qty: 12, minQty: 5, price: 3.50, cost: 1.80, location: 'Cajón 2-B', salesCount: 8, lastRestock: '2026-07-01' },
+      { id: 'st4', name: 'Relé de Arranque 4 Pines', category: 'Relés', qty: 0, minQty: 4, price: 6.00, cost: 3.20, location: 'Cajón 1-A', salesCount: 3, lastRestock: '2026-05-10' },
+      { id: 'st5', name: 'Cable AWG 12 Rojo (Metro)', category: 'Cables', qty: 45, minQty: 10, price: 1.20, cost: 0.60, location: 'Estante C-1', salesCount: 15, lastRestock: '2026-07-05' },
+      { id: 'st6', name: 'Barra LED 42" Curva', category: 'Accesorios', qty: 2, minQty: 2, price: 85.00, cost: 50.00, location: 'Estante D-2', salesCount: 1, lastRestock: '2026-06-28' }
+    ];
+
+    // Historial de transacciones para proyecciones
+    let transactions = JSON.parse(localStorage.getItem('ec_transactions')) || [
+      { date: '2026-07-01', type: 'income', amount: 120, concept: 'Servicio Chevrolet' },
+      { date: '2026-07-02', type: 'income', amount: 85, concept: 'Servicio Nissan' },
+      { date: '2026-07-03', type: 'expense', amount: 200, concept: 'Compra repuestos' },
+      { date: '2026-07-05', type: 'income', amount: 150, concept: 'Servicio Toyota' },
+      { date: '2026-07-08', type: 'income', amount: 95, concept: 'Servicio Nissan' },
+      { date: '2026-07-10', type: 'expense', amount: 120, concept: 'Compra baterías' },
+      { date: '2026-07-12', type: 'income', amount: 120, concept: 'Servicio Chevrolet' },
+      { date: '2026-07-13', type: 'income', amount: 75, concept: 'Servicio Toyota' },
+    ];
+
+    function saveAll() {
+      localStorage.setItem('ec_repairs', JSON.stringify(repairs));
+      localStorage.setItem('ec_stock', JSON.stringify(stock));
+      localStorage.setItem('ec_transactions', JSON.stringify(transactions));
+    }
+
+    // ==================== LOGIN ====================
+    function pressPin(val) {
+      const errorDiv = document.getElementById('loginError');
+      errorDiv.classList.remove('show');
+
+      if(val === 'del') {
+        if(currentPin.length > 0) {
+          document.getElementById(`dot${currentPin.length}`).classList.remove('filled');
+          currentPin = currentPin.slice(0, -1);
+        }
+        return;
+      }
+
+      if(currentPin.length < 4) {
+        currentPin += val;
+        document.getElementById(`dot${currentPin.length}`).classList.add('filled');
+
+        if(currentPin.length === 4) {
+          setTimeout(() => {
+            if(currentPin === correctPin) {
+              document.getElementById('loginScreen').classList.add('hidden');
+              document.getElementById('appScreen').classList.remove('hidden');
+              showToast('Bienvenido, Felipe');
+              renderPage();
+            } else {
+              errorDiv.classList.add('show');
+              for(let i=1; i<=4; i++) {
+                document.getElementById(`dot${i}`).classList.remove('filled');
+                document.getElementById(`dot${i}`).classList.add('error');
+              }
+              setTimeout(() => {
+                for(let i=1; i<=4; i++) document.getElementById(`dot${i}`).classList.remove('error');
+              }, 500);
+              currentPin = '';
+            }
+          }, 180);
+        }
+      }
+    }
+
+    // ==================== NAVEGACIÓN ====================
+    function switchTab(tabName) {
+      currentActiveTab = tabName;
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.getElementById(`nav-${tabName}`).classList.add('active');
+
+      const fab = document.getElementById('fabButton');
+      if(tabName === 'reports') {
+        fab.classList.add('hidden');
+      } else {
+        fab.classList.remove('hidden');
+      }
+
+      renderPage();
+    }
+
+    function renderPage() {
+      const content = document.getElementById('appContent');
+      content.className = "app-content fade-in";
+
+      if(currentActiveTab === 'repairs') renderRepairs(content);
+      else if(currentActiveTab === 'stock') renderStock(content);
+      else if(currentActiveTab === 'reports') renderReports(content);
+    }
+
+    // ==================== SECCIÓN REPARACIONES ====================
+    function renderRepairs(container) {
+      let repairItemsHTML = '';
+
+      if(repairs.length === 0) {
+        repairItemsHTML = `
+          <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <p style="margin-top:8px;">No tienes servicios registrados.</p>
+            <button class="btn-outline" style="margin-top:16px;" onclick="openAddModal()">Crear primer servicio</button>
+          </div>`;
+      } else {
+        repairs.forEach((rep) => {
+          const partsList = rep.parts.map(p => `<span class="part-tag">${p}</span>`).join('');
+          const profit = rep.price - (rep.cost || 0);
+          const profitClass = profit >= 0 ? 'gain' : 'loss';
+
+          repairItemsHTML += `
+            <div class="repair-card" onclick="viewRepairDetail('${rep.id}')">
+              <div class="repair-header">
+                <div>
+                  <div class="repair-plate">${rep.plate}</div>
+                  <div style="font-size:12px; color:var(--text3); font-weight:500;">${rep.brand}</div>
+                </div>
+                <span class="repair-status ${rep.status}">${rep.status.toUpperCase().replace('-', ' ')}</span>
+              </div>
+              <div class="repair-info">
+                <strong>Cliente:</strong> ${rep.owner} <br>
+                <strong>Falla:</strong> ${rep.issue.substring(0, 60)}${rep.issue.length > 60 ? '...' : ''}
+              </div>
+              ${rep.parts.length > 0 ? `
+                <div class="repair-parts">
+                  <div class="repair-parts-title">Materiales Utilizados</div>
+                  ${partsList}
+                </div>
+              ` : ''}
+              <div class="repair-meta">
+                <span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  ${rep.date}
+                </span>
+                <span style="font-weight:700; color:var(--success);">$${rep.price.toFixed(2)}</span>
+                <span style="font-weight:600; font-size:11px;" class="${profitClass}">G: $${profit.toFixed(2)}</span>
+              </div>
+              <button class="delete-action-btn repair-delete-btn" onclick="deleteRepair(event, '${rep.id}')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              </button>
+            </div>
+          `;
+        });
+      }
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+          <h2 class="page-title" style="margin-bottom:0;">Panel de Servicios</h2>
+          <button class="btn-sm" style="border-color:var(--danger); color:var(--danger);" onclick="clearDemoData('repairs')">Limpiar</button>
+        </div>
+        <div class="search-bar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchRep" placeholder="Buscar placa, cliente o marca..." onkeyup="filterRepairs()">
+        </div>
+        <div class="section-label">Órdenes Activas (${repairs.filter(r => r.status !== 'completado').length})</div>
+        <div id="repairsList">
+          ${repairItemsHTML}
+        </div>
+      `;
+    }
+
+    function deleteRepair(event, id) {
+      event.stopPropagation();
+      if(confirm('¿Eliminar este servicio permanentemente?')) {
+        repairs = repairs.filter(rep => rep.id !== id);
+        saveAll();
+        showToast('Servicio eliminado');
+        renderPage();
+      }
+    }
+
+    function clearDemoData(type) {
+      if(confirm('¿Vaciar todos los datos? Esta acción no se puede deshacer.')) {
+        if(type === 'repairs') repairs = [];
+        else stock = [];
+        saveAll();
+        showToast('Datos limpiados');
+        renderPage();
+      }
+    }
+
+    // ==================== SECCIÓN INVENTARIO ====================
+    function renderStock(container) {
+      const categories = ['Todo', 'Baterías', 'Alternadores', 'Fusibles', 'Relés', 'Cables', 'Accesorios'];
+      let catCardsHTML = '';
+      categories.forEach(cat => {
+        let count = cat === 'Todo' ? stock.length : stock.filter(item => item.category === cat).length;
+        catCardsHTML += `
+          <div class="cat-card ${cat === 'Todo'?'active':''}" onclick="filterStockCategory('${cat}', this)">
+            <div class="cat-name">${cat.toUpperCase()}</div>
+            <div class="cat-count">${count}</div>
+          </div>
+        `;
+      });
+
+      // Alertas de stock
+      const outOfStock = stock.filter(s => s.qty === 0);
+      const criticalStock = stock.filter(s => s.qty > 0 && s.qty <= s.minQty);
+      let alertsHTML = '';
+
+      if(outOfStock.length > 0) {
+        alertsHTML += `
+          <div class="out-stock-banner">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span class="out-text">${outOfStock.length} producto(s) AGOTADO(S): ${outOfStock.map(s => s.name).join(', ')}</span>
+          </div>
+        `;
+      }
+      if(criticalStock.length > 0 && outOfStock.length === 0) {
+        alertsHTML += `
+          <div class="alert-banner">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span class="alert-text"><strong>${criticalStock.length}</strong> producto(s) con stock CRÍTICO</span>
+          </div>
+        `;
+      }
+
+      // Proyecciones de inventario
+      const projectionsHTML = generateStockProjections();
+
+      let stockItemsHTML = '';
+      if(stock.length === 0) {
+        stockItemsHTML = `
+          <div class="empty-state">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            <p style="margin-top:8px;">Inventario vacío.</p>
+          </div>`;
+      } else {
+        stock.forEach(item => {
+          let badgeClass = 'badge-ok', badgeText = 'OK', stockClass = 'stock-ok';
+          if(item.qty === 0) { badgeClass = 'badge-out'; badgeText = 'AGOTADO'; stockClass = 'stock-out'; }
+          else if(item.qty <= item.minQty) { badgeClass = 'badge-critical'; badgeText = 'CRÍTICO'; stockClass = 'stock-critical'; }
+          else if(item.qty <= item.minQty * 1.5) { badgeClass = 'badge-low'; badgeText = 'BAJO'; stockClass = 'stock-low'; }
+
+          const margin = ((item.price - item.cost) / item.price * 100).toFixed(0);
+
+          stockItemsHTML += `
+            <div class="stock-item ${stockClass}" onclick="openEditStock('${item.id}')">
+              <div class="stock-thumb">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              </div>
+              <div class="stock-info">
+                <div class="stock-name">${item.name}</div>
+                <div class="stock-meta">${item.category} • ${item.location} • Margen: ${margin}%</div>
+              </div>
+              <div class="stock-right">
+                <span class="badge ${badgeClass}">${badgeText} (${item.qty})</span>
+                <span style="font-weight:700; color:var(--text);">$${item.price.toFixed(2)}</span>
+              </div>
+              <button class="delete-action-btn" style="margin-left:8px;" onclick="deleteStockItem(event, '${item.id}')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          `;
+        });
+      }
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+          <h2 class="page-title" style="margin-bottom:0;">Inventario Digital</h2>
+          <button class="btn-sm" style="border-color:var(--danger); color:var(--danger);" onclick="clearDemoData('stock')">Limpiar</button>
+        </div>
+
+        ${alertsHTML}
+
+        <div class="search-bar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchStock" placeholder="Buscar repuesto..." onkeyup="filterStock()">
+        </div>
+
+        <div style="overflow-x:auto; margin:0 -18px 18px; padding:0 18px;">
+          <div class="categories-grid" style="display:flex; width:max-content; gap:10px; margin-bottom:0;">
+            ${catCardsHTML}
+          </div>
+        </div>
+
+        <div class="inv-digital-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <div>
+            <h3>Proyecciones Inteligentes</h3>
+            <p>Análisis de rotación y recomendaciones de compra</p>
+          </div>
+        </div>
+        ${projectionsHTML}
+
+        <div class="section-label">Listado de Materiales (${stock.length})</div>
+        <div id="stockList">
+          ${stockItemsHTML}
+        </div>
+      `;
+    }
+
+    // ==================== PROYECCIONES DE INVENTARIO ====================
+    function generateStockProjections() {
+      if(stock.length === 0) return '';
+
+      let html = '';
+
+      // Calcular métricas
+      const totalValue = stock.reduce((a, s) => a + (s.qty * s.cost), 0);
+      const totalRetail = stock.reduce((a, s) => a + (s.qty * s.price), 0);
+      const potentialProfit = totalRetail - totalValue;
+
+      // Proyección de ahorro: optimización de stock
+      const overStock = stock.filter(s => s.qty > s.minQty * 3);
+      const tiedCapital = overStock.reduce((a, s) => a + ((s.qty - s.minQty * 2) * s.cost), 0);
+
+      html += `
+        <div class="savings-card">
+          <div class="savings-header">
+            <div class="savings-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div>
+              <div class="savings-title">Capital Optimizable</div>
+              <div class="savings-sub">Dinero "durmiendo" en exceso de stock</div>
+            </div>
+          </div>
+          <div class="savings-amount">$${tiedCapital.toFixed(2)}</div>
+          <div class="savings-sub">Podrías liberar este capital reduciendo stock excedente</div>
+          <div style="margin-top:12px;">
+            <div class="savings-row">
+              <span>Valor inventario (costo)</span>
+              <span style="font-weight:600;">$${totalValue.toFixed(2)}</span>
+            </div>
+            <div class="savings-row">
+              <span>Valor inventario (venta)</span>
+              <span style="font-weight:600; color:var(--accent);">$${totalRetail.toFixed(2)}</span>
+            </div>
+            <div class="savings-row">
+              <span>Ganancia potencial</span>
+              <span style="font-weight:600; color:var(--success);">$${potentialProfit.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Proyecciones por producto
+      stock.forEach(item => {
+        if(item.qty === 0) {
+          const needed = item.minQty * 2;
+          const buyCost = needed * item.cost;
+          html += `
+            <div class="projection-card">
+              <div class="projection-header">
+                <span class="projection-title">${item.name}</span>
+                <span class="projection-badge danger">REPOSICIÓN URGENTE</span>
+              </div>
+              <div class="projection-text">Producto agotado. Se han vendido ${item.salesCount} unidades. Se recomienda comprar <strong>${needed} unidades</strong> para cubrir demanda.</div>
+              <div class="projection-bar-bg"><div class="projection-bar-fill danger" style="width:100%"></div></div>
+              <div class="projection-meta">
+                <span>Inversión necesaria: <strong style="color:var(--danger)">$${buyCost.toFixed(2)}</strong></span>
+                <span>Ganancia esperada: <strong style="color:var(--success)">$${(needed * (item.price - item.cost)).toFixed(2)}</strong></span>
+              </div>
+            </div>
+          `;
+        } else if(item.qty <= item.minQty) {
+          const daysLeft = Math.floor(item.qty / Math.max(item.salesCount / 30, 0.1));
+          const needed = (item.minQty * 2) - item.qty;
+          html += `
+            <div class="projection-card">
+              <div class="projection-header">
+                <span class="projection-title">${item.name}</span>
+                <span class="projection-badge warning">STOCK CRÍTICO</span>
+              </div>
+              <div class="projection-text">Stock se agotará en aprox. <strong>${daysLeft} días</strong> al ritmo actual de ventas. Comprar ${needed} unidades.</div>
+              <div class="projection-bar-bg"><div class="projection-bar-fill warning" style="width:${(item.qty/item.minQty/2)*100}%"></div></div>
+              <div class="projection-meta">
+                <span>Quedan: ${item.qty} u</span>
+                <span>Mínimo: ${item.minQty} u</span>
+              </div>
+            </div>
+          `;
+        }
+      });
+
+      // Proyección de crecimiento
+      const monthlySales = transactions.filter(t => t.type === 'income').reduce((a, t) => a + t.amount, 0);
+      const monthlyCosts = transactions.filter(t => t.type === 'expense').reduce((a, t) => a + t.amount, 0);
+      const netProfit = monthlySales - monthlyCosts;
+      const growthRate = 15; // Simulado
+
+      html += `
+        <div class="growth-card">
+          <div class="growth-header">
+            <div class="growth-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </div>
+            <div>
+              <div class="growth-title">Proyección de Crecimiento</div>
+              <div class="savings-sub">Tendencia basada en últimas transacciones</div>
+            </div>
+          </div>
+          <div class="growth-amount">+$${(netProfit * (1 + growthRate/100)).toFixed(2)}</div>
+          <div class="savings-sub">Proyección mensual con crecimiento del ${growthRate}%</div>
+          <div style="margin-top:12px;">
+            <div class="savings-row">
+              <span>Ingresos actuales</span>
+              <span style="font-weight:600; color:var(--success);">$${monthlySales.toFixed(2)}</span>
+            </div>
+            <div class="savings-row">
+              <span>Gastos en repuestos</span>
+              <span style="font-weight:600; color:var(--danger);">$${monthlyCosts.toFixed(2)}</span>
+            </div>
+            <div class="savings-row">
+              <span>Utilidad neta</span>
+              <span style="font-weight:600; color:var(--accent);">$${netProfit.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return html;
+    }
+
+    function deleteStockItem(event, id) {
+      event.stopPropagation();
+      if(confirm('¿Eliminar este repuesto del inventario?')) {
+        stock = stock.filter(item => item.id !== id);
+        saveAll();
+        showToast('Repuesto eliminado');
+        renderPage();
+      }
+    }
+
+    function filterStockCategory(cat, el) {
+      document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const items = document.querySelectorAll('#stockList .stock-item');
+      items.forEach(item => {
+        const catText = item.querySelector('.stock-meta').textContent;
+        item.style.display = (cat === 'Todo' || catText.includes(cat)) ? 'flex' : 'none';
+      });
+    }
+
+    // ==================== SECCIÓN REPORTES ====================
+    function renderReports(container) {
+      const totalServices = repairs.length;
+      const totalRevenue = repairs.reduce((a, r) => a + r.price, 0);
+      const totalCost = repairs.reduce((a, r) => a + (r.cost || 0), 0);
+      const totalProfit = totalRevenue - totalCost;
+      const criticalStockItems = stock.filter(s => s.qty <= s.minQty).length;
+      const outOfStockItems = stock.filter(s => s.qty === 0).length;
+
+      // Datos para gráficos
+      const statusCounts = { 'en-curso': 0, 'pendiente': 0, 'completado': 0 };
+      repairs.forEach(r => statusCounts[r.status]++);
+
+      // Ingresos por semana (simulado)
+      const weeklyData = [3, 5, 2, 4, 7, 1, 0];
+      const weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+      // Top productos
+      const topProducts = [...stock].sort((a, b) => b.salesCount - a.salesCount).slice(0, 5);
+      const maxSales = Math.max(...topProducts.map(p => p.salesCount), 1);
+
+      container.innerHTML = `
+        <h2 class="page-title">Inteligencia de Negocio</h2>
+
+        <div class="report-tabs">
+          <button class="report-tab ${currentReportTab==='overview'?'active':''}" onclick="switchReportTab('overview')">Resumen</button>
+          <button class="report-tab ${currentReportTab==='financial'?'active':''}" onclick="switchReportTab('financial')">Financiero</button>
+          <button class="report-tab ${currentReportTab==='inventory'?'active':''}" onclick="switchReportTab('inventory')">Inventario</button>
+        </div>
+
+        <div id="reportContent">
+          ${currentReportTab === 'overview' ? renderOverviewTab(totalServices, totalRevenue, totalProfit, criticalStockItems, outOfStockItems, statusCounts, weeklyData, weekDays, topProducts, maxSales) : ''}
+          ${currentReportTab === 'financial' ? renderFinancialTab(totalRevenue, totalCost, totalProfit) : ''}
+          ${currentReportTab === 'inventory' ? renderInventoryTab(criticalStockItems, outOfStockItems) : ''}
+        </div>
+      `;
+    }
+
+    function switchReportTab(tab) {
+      currentReportTab = tab;
+      renderPage();
+    }
+
+    function renderOverviewTab(totalServices, totalRevenue, totalProfit, criticalStockItems, outOfStockItems, statusCounts, weeklyData, weekDays, topProducts, maxSales) {
+      const profitClass = totalProfit >= 0 ? 'positive' : 'negative';
+
+      let topProductsHTML = '';
+      topProducts.forEach((p, i) => {
+        const rankClass = i === 0 ? 'first' : i === 1 ? 'second' : i === 2 ? 'third' : '';
+        const barWidth = (p.salesCount / maxSales * 100).toFixed(0);
+        topProductsHTML += `
+          <div class="top-product">
+            <div class="top-rank ${rankClass}">${i+1}</div>
+            <div class="top-info">
+              <div class="top-name">${p.name}</div>
+              <div class="top-meta">${p.category} • $${p.price.toFixed(2)}</div>
+              <div class="top-bar-bg"><div class="top-bar-fill" style="width:${barWidth}%"></div></div>
+            </div>
+            <div class="top-count">${p.salesCount}</div>
+          </div>
+        `;
+      });
+
+      return `
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value neutral">${totalServices}</div>
+            <div class="stat-label">Servicios Totales</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value positive">$${totalRevenue.toFixed(2)}</div>
+            <div class="stat-label">Ingresos</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value ${profitClass}">$${totalProfit.toFixed(2)}</div>
+            <div class="stat-label">Ganancia Neta</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value ${criticalStockItems > 0 ? 'negative' : 'positive'}">${criticalStockItems + outOfStockItems}</div>
+            <div class="stat-label">Alertas Stock</div>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <div class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Volumen de Trabajo Semanal
+          </div>
+          <div class="week-grid">
+            ${weeklyData.map((v, i) => `
+              <div class="week-day ${v >= 5 ? 'highlight' : ''}">
+                <div class="week-day-name">${weekDays[i]}</div>
+                <div class="week-day-val">${v}</div>
+                <div class="week-day-label">serv.</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <div class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            Distribución de Estados
+          </div>
+          <div class="donut-wrap">
+            <div class="donut-chart" style="background: conic-gradient(var(--accent) 0% ${statusCounts['en-curso']/totalServices*100}%, var(--warning) ${statusCounts['en-curso']/totalServices*100}% ${(statusCounts['en-curso']+statusCounts['pendiente'])/totalServices*100}%, var(--success) ${(statusCounts['en-curso']+statusCounts['pendiente'])/totalServices*100}% 100%)">
+              <div class="donut-hole">
+                <div class="donut-value" style="color:var(--accent)">${totalServices}</div>
+                <div class="donut-label">Total</div>
+              </div>
+            </div>
+          </div>
+          <div class="donut-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>En curso (${statusCounts['en-curso']})</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--warning)"></div>Pendiente (${statusCounts['pendiente']})</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--success)"></div>Completado (${statusCounts['completado']})</div>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <div class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            Productos Más Vendidos
+          </div>
+          ${topProductsHTML}
+        </div>
+
+        <div class="rec-card">
+          <div class="rec-title">💡 Recomendación del Sistema</div>
+          <div class="rec-text">Basado en tu rotación actual, considera aumentar el stock de <strong>${topProducts[0]?.name || 'fusibles'}</strong> en un 30% para evitar quiebres de stock durante picos de demanda.</div>
+          <span class="rec-tag">Stock Inteligente</span>
+        </div>
+      `;
+    }
+
+    function renderFinancialTab(totalRevenue, totalCost, totalProfit) {
+      const margin = totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(1) : 0;
+      const avgTicket = repairs.length > 0 ? (totalRevenue / repairs.length).toFixed(2) : 0;
+
+      // Datos para gráfico de barras mensual (simulado)
+      const months = ['May', 'Jun', 'Jul'];
+      const incomeData = [450, 680, totalRevenue];
+      const expenseData = [200, 350, totalCost];
+      const maxVal = Math.max(...incomeData, ...expenseData, 1);
+
+      return `
+        <div class="savings-card">
+          <div class="savings-header">
+            <div class="savings-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div>
+              <div class="savings-title">Resumen Financiero</div>
+              <div class="savings-sub">Período actual</div>
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <div class="savings-row">
+              <span>Ingresos por servicios</span>
+              <span style="font-weight:600; color:var(--success);">$${totalRevenue.toFixed(2)}</span>
+            </div>
+            <div class="savings-row">
+              <span>Costos de repuestos</span>
+              <span style="font-weight:600; color:var(--danger);">$${totalCost.toFixed(2)}</span>
+            </div>
+            <div class="savings-row">
+              <span>Ganancia neta</span>
+              <span style="font-weight:600; color:var(--accent);">$${totalProfit.toFixed(2)}</span>
+            </div>
+            <div class="savings-row">
+              <span>Margen de utilidad</span>
+              <span style="font-weight:600; color:var(--gold);">${margin}%</span>
+            </div>
+            <div class="savings-row">
+              <span>Ticket promedio</span>
+              <span style="font-weight:600;">$${avgTicket}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <div class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            Ingresos vs Gastos (Últimos 3 meses)
+          </div>
+          <div class="bar-chart">
+            ${months.map((m, i) => `
+              <div class="bar-group">
+                <div class="bar-stack" style="height:${(incomeData[i]/maxVal*100).toFixed(0)}%">
+                  <div class="bar-profit" style="height:${(incomeData[i]-expenseData[i])/incomeData[i]*100}%"></div>
+                  <div class="bar-loss" style="height:${expenseData[i]/incomeData[i]*100}%"></div>
+                </div>
+                <div class="bar-label">${m}</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="donut-legend" style="margin-top:12px;">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--success)"></div>Ganancia</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div>Costo</div>
+          </div>
+        </div>
+
+        <div class="growth-card">
+          <div class="growth-header">
+            <div class="growth-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </div>
+            <div>
+              <div class="growth-title">Proyección de Crecimiento</div>
+              <div class="savings-sub">Si mantienes el ritmo actual</div>
+            </div>
+          </div>
+          <div class="growth-amount">+$${(totalProfit * 1.15).toFixed(2)}</div>
+          <div class="savings-sub">Proyección mensual (+15% tendencia)</div>
+          <div style="margin-top:12px; font-size:12px; color:var(--text3); line-height:1.5;">
+            Con la tasa de crecimiento actual y optimizando el inventario, podrías alcanzar 
+            <strong style="color:var(--purple)">$${(totalRevenue * 1.25).toFixed(2)}</strong> en ingresos el próximo mes.
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInventoryTab(criticalStockItems, outOfStockItems) {
+      const totalInvValue = stock.reduce((a, s) => a + (s.qty * s.cost), 0);
+      const totalInvRetail = stock.reduce((a, s) => a + (s.qty * s.price), 0);
+      const inventoryProfit = totalInvRetail - totalInvValue;
+
+      // Productos por categoría
+      const cats = {};
+      stock.forEach(s => { cats[s.category] = (cats[s.category] || 0) + s.qty; });
+
+      return `
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value neutral">${stock.length}</div>
+            <div class="stat-label">SKU Activos</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value positive">$${totalInvValue.toFixed(2)}</div>
+            <div class="stat-label">Valor Costo</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value gold">$${totalInvRetail.toFixed(2)}</div>
+            <div class="stat-label">Valor Venta</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value positive">$${inventoryProfit.toFixed(2)}</div>
+            <div class="stat-label">Ganancia Potencial</div>
+          </div>
+        </div>
+
+        ${outOfStockItems > 0 ? `
+          <div class="out-stock-banner">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span class="out-text">${outOfStockItems} producto(s) sin stock. Pérdida potencial de ingresos.</span>
+          </div>
+        ` : ''}
+
+        <div class="chart-container">
+          <div class="chart-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            Distribución por Categoría
+          </div>
+          <div class="donut-wrap">
+            <div class="donut-chart" style="background: conic-gradient(${Object.entries(cats).map((c, i, arr) => {
+              const colors = ['var(--accent)', 'var(--teal)', 'var(--warning)', 'var(--purple)', 'var(--success)', 'var(--rose)'];
+              const pct = c[1] / Object.values(cats).reduce((a,b)=>a+b,0) * 100;
+              const prev = arr.slice(0,i).reduce((a,_,idx)=>a+(arr[idx][1]/Object.values(cats).reduce((a,b)=>a+b,0)*100),0);
+              return `${colors[i%colors.length]} ${prev}% ${prev+pct}%`;
+            }).join(', ')})">
+              <div class="donut-hole">
+                <div class="donut-value" style="color:var(--accent)">${Object.values(cats).reduce((a,b)=>a+b,0)}</div>
+                <div class="donut-label">Unidades</div>
+              </div>
+            </div>
+          </div>
+          <div class="donut-legend">
+            ${Object.entries(cats).map((c, i) => {
+              const colors = ['var(--accent)', 'var(--teal)', 'var(--warning)', 'var(--purple)', 'var(--success)', 'var(--rose)'];
+              return `<div class="legend-item"><div class="legend-dot" style="background:${colors[i%colors.length]}"></div>${c[0]} (${c[1]})</div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="rec-card">
+          <div class="rec-title">📦 Optimización de Inventario</div>
+          <div class="rec-text">Tu inventario tiene un margen promedio del <strong>${stock.length > 0 ? (stock.reduce((a,s)=>a+((s.price-s.cost)/s.price*100),0)/stock.length).toFixed(0) : 0}%</strong>. Considera negociar con proveedores para productos de bajo margen.</div>
+          <span class="rec-tag">Análisis de Margen</span>
+        </div>
+      `;
+    }
+
+    // ==================== FILTROS ====================
+    function filterRepairs() {
+      const q = document.getElementById('searchRep').value.toLowerCase();
+      document.querySelectorAll('#repairsList .repair-card').forEach(card => {
+        const text = (card.querySelector('.repair-info')?.textContent || '') + (card.querySelector('.repair-plate')?.textContent || '');
+        card.style.display = text.toLowerCase().includes(q) ? 'block' : 'none';
+      });
+    }
+
+    function filterStock() {
+      const q = document.getElementById('searchStock').value.toLowerCase();
+      document.querySelectorAll('#stockList .stock-item').forEach(item => {
+        const text = (item.querySelector('.stock-name')?.textContent || '') + (item.querySelector('.stock-meta')?.textContent || '');
+        item.style.display = text.toLowerCase().includes(q) ? 'flex' : 'none';
+      });
+    }
+
+    // ==================== DETALLE REPARACIÓN ====================
+    function viewRepairDetail(id) {
+      const rep = repairs.find(r => r.id === id);
+      if(!rep) return;
+
+      const content = document.getElementById('appContent');
+      document.getElementById('fabButton').classList.add('hidden');
+      const profit = rep.price - (rep.cost || 0);
+
+      content.innerHTML = `
+        <button class="back-btn" onclick="switchTab('repairs')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Volver
+        </button>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h2 class="detail-title" style="margin:0;">${rep.plate}</h2>
+          <span class="repair-status ${rep.status}">${rep.status.toUpperCase()}</span>
+        </div>
+
+        <div class="detail-card">
+          <div class="detail-row"><span class="detail-label">Marca/Modelo:</span><span class="detail-value">${rep.brand}</span></div>
+          <div class="detail-row"><span class="detail-label">Cliente:</span><span class="detail-value">${rep.owner}</span></div>
+          <div class="detail-row"><span class="detail-label">Teléfono:</span><span class="detail-value">${rep.phone}</span></div>
+          <div class="detail-row"><span class="detail-label">Fecha:</span><span class="detail-value">${rep.date}</span></div>
+          <div class="detail-row"><span class="detail-label">Horas trabajo:</span><span class="detail-value">${rep.laborHours || 'N/A'} h</span></div>
+        </div>
+
+        <div class="section-label">Detalle del Fallo</div>
+        <div class="detail-card"><p style="font-size:14px; line-height:1.6; color:var(--text2);">${rep.issue}</p></div>
+
+        <div class="section-label">Materiales Empleados</div>
+        <div class="detail-card">
+          ${rep.parts.length > 0 ? rep.parts.map(p => `<span class="part-tag" style="margin-bottom:6px;">${p}</span>`).join(' ') : '<p style="color:var(--text3); font-size:14px;">Ninguno registrado</p>'}
+        </div>
+
+        <div class="section-label">Economía del Servicio</div>
+        <div class="detail-card">
+          <div class="detail-row"><span class="detail-label">Precio cobrado:</span><span class="detail-value" style="color:var(--success)">$${rep.price.toFixed(2)}</span></div>
+          <div class="detail-row"><span class="detail-label">Costo repuestos:</span><span class="detail-value" style="color:var(--danger)">$${(rep.cost || 0).toFixed(2)}</span></div>
+          <div class="detail-row"><span class="detail-label">Ganancia neta:</span><span class="detail-value" style="color:var(--accent)">$${profit.toFixed(2)}</span></div>
+          <div class="detail-row"><span class="detail-label">Margen:</span><span class="detail-value" style="color:var(--gold)">${rep.price > 0 ? ((profit/rep.price)*100).toFixed(1) : 0}%</span></div>
+        </div>
+
+        <div class="section-label">Evidencias</div>
+        <div class="photo-grid">
+          <div class="photo-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span class="photo-label">Antes</span></div>
+          <div class="photo-box"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span class="photo-label">Después</span></div>
+        </div>
+
+        <div class="section-label" style="margin-top:20px;">Firma del Cliente</div>
+        <div class="signature-display" style="margin-bottom:20px;"><span class="no-sig">Sin firmar</span></div>
+
+        ${rep.status !== 'completado' ? `<button class="btn-primary" onclick="markCompleted('${rep.id}')">Marcar Completado</button>` : ''}
+        <button class="btn-secondary" onclick="switchTab('repairs')" style="margin-top:8px;">Volver al listado</button>
+      `;
+    }
+
+    function markCompleted(id) {
+      const idx = repairs.findIndex(r => r.id === id);
+      if(idx !== -1) {
+        repairs[idx].status = 'completado';
+        // Registrar transacción de ingreso
+        transactions.push({
+          date: new Date().toISOString().split('T')[0],
+          type: 'income',
+          amount: repairs[idx].price,
+          concept: `Servicio ${repairs[idx].plate}`
+        });
+        saveAll();
+        showToast('Servicio completado');
+        switchTab('repairs');
+      }
+    }
+
+    // ==================== MODALES ====================
+    function openAddModal() {
+      const modal = document.getElementById('addModal');
+      const title = document.getElementById('modalTitle');
+      const formCont = document.getElementById('modalFormContainer');
+
+      if(currentActiveTab === 'repairs') {
+        title.innerText = 'Nuevo Servicio Eléctrico';
+        formCont.innerHTML = `
+          <div class="form-group"><label>Número de Placa</label><input type="text" id="addPlaca" placeholder="Ej: HNX-4422" style="text-transform:uppercase;"></div>
+          <div class="form-group"><label>Marca y Modelo</label><input type="text" id="addMarca" placeholder="Ej: Chevrolet Camaro"></div>
+          <div class="form-group"><label>Cliente</label><input type="text" id="addCliente" placeholder="Ej: Carlos Gómez"></div>
+          <div class="form-group"><label>Teléfono</label><input type="tel" id="addTelefono" placeholder="Ej: 0987654321"></div>
+          <div class="form-group"><label>Descripción del Fallo</label><textarea id="addFalla" placeholder="Describe el problema..."></textarea></div>
+          <div class="form-group"><label>Horas estimadas</label><input type="number" id="addHoras" placeholder="Ej: 2" step="0.5"></div>
+          <div class="form-group"><label>Presupuesto ($)</label><input type="number" id="addPrecio" placeholder="Ej: 120.00" step="0.01"></div>
+          <div class="form-group"><label>Costo repuestos ($)</label><input type="number" id="addCosto" placeholder="Ej: 45.00" step="0.01"></div>
+          <button class="btn-primary" onclick="saveNewRepair()">Guardar Orden</button>
+        `;
+      } else {
+        title.innerText = 'Nuevo Repuesto';
+        formCont.innerHTML = `
+          <div class="form-group"><label>Nombre</label><input type="text" id="addProdNombre" placeholder="Ej: Batería Bosch 12V"></div>
+          <div class="form-group"><label>Categoría</label><select id="addProdCat"><option>Baterías</option><option>Alternadores</option><option>Fusibles</option><option>Relés</option><option>Cables</option><option>Accesorios</option></select></div>
+          <div class="form-group"><label>Ubicación</label><input type="text" id="addProdLoc" placeholder="Ej: Estante A-3"></div>
+          <div class="form-group"><label>Cantidad</label><input type="number" id="addProdQty" placeholder="Ej: 10"></div>
+          <div class="form-group"><label>Stock Mínimo</label><input type="number" id="addProdMin" placeholder="Ej: 3"></div>
+          <div class="form-group"><label>Precio Venta ($)</label><input type="number" step="0.01" id="addProdPrecio" placeholder="Ej: 12.50"></div>
+          <div class="form-group"><label>Costo Compra ($)</label><input type="number" step="0.01" id="addProdCosto" placeholder="Ej: 7.00"></div>
+          <button class="btn-primary" onclick="saveNewStock()">Agregar al Inventario</button>
+        `;
+      }
+
+      modal.classList.add('show');
+    }
+
+    function openEditStock(id) {
+      const item = stock.find(p => p.id === id);
+      if(!item) return;
+
+      const modal = document.getElementById('addModal');
+      document.getElementById('modalTitle').innerText = 'Editar Repuesto';
+      document.getElementById('modalFormContainer').innerHTML = `
+        <input type="hidden" id="editProdId" value="${item.id}">
+        <div class="form-group"><label>Nombre</label><input type="text" id="editProdNombre" value="${item.name}"></div>
+        <div class="form-group"><label>Ubicación</label><input type="text" id="editProdLoc" value="${item.location}"></div>
+        <div class="form-group"><label>Cantidad</label><input type="number" id="editProdQty" value="${item.qty}"></div>
+        <div class="form-group"><label>Stock Mínimo</label><input type="number" id="editProdMin" value="${item.minQty}"></div>
+        <div class="form-group"><label>Precio Venta ($)</label><input type="number" step="0.01" id="editProdPrecio" value="${item.price}"></div>
+        <div class="form-group"><label>Costo Compra ($)</label><input type="number" step="0.01" id="editProdCosto" value="${item.cost || 0}"></div>
+        <button class="btn-primary" onclick="saveEditStock()">Actualizar</button>
+      `;
+      modal.classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('addModal').classList.remove('show');
+    }
+
+    function closeModalOnOuterClick(e) {
+      if(e.target === document.getElementById('addModal')) closeModal();
+    }
+
+    // ==================== GUARDAR DATOS ====================
+    function saveNewRepair() {
+      const plate = document.getElementById('addPlaca').value.toUpperCase();
+      const brand = document.getElementById('addMarca').value;
+      const owner = document.getElementById('addCliente').value;
+      const phone = document.getElementById('addTelefono').value;
+      const issue = document.getElementById('addFalla').value;
+      const hours = parseFloat(document.getElementById('addHoras').value) || 0;
+      const price = parseFloat(document.getElementById('addPrecio').value) || 0;
+      const cost = parseFloat(document.getElementById('addCosto').value) || 0;
+
+      if(!plate || !brand || !owner) {
+        alert('Completa placa, marca y cliente.');
+        return;
+      }
+
+      const newRep = {
+        id: 'rep_' + Date.now(), plate, brand, owner, phone, issue, price, cost,
+        status: 'pendiente', parts: [], laborHours: hours,
+        date: new Date().toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}) + ', ' + new Date().toLocaleTimeString('es-ES', {hour: '2-digit', minute:'2-digit'}),
+        photos: [], signature: ''
+      };
+
+      repairs.unshift(newRep);
+      saveAll();
+      closeModal();
+      showToast('Orden creada');
+      renderPage();
+    }
+
+    function saveNewStock() {
+      const name = document.getElementById('addProdNombre').value;
+      const category = document.getElementById('addProdCat').value;
+      const location = document.getElementById('addProdLoc').value;
+      const qty = parseInt(document.getElementById('addProdQty').value) || 0;
+      const minQty = parseInt(document.getElementById('addProdMin').value) || 0;
+      const price = parseFloat(document.getElementById('addProdPrecio').value) || 0;
+      const cost = parseFloat(document.getElementById('addProdCosto').value) || 0;
+
+      if(!name) { alert('Ingresa el nombre'); return; }
+
+      stock.unshift({
+        id: 'st_' + Date.now(), name, category, location, qty, minQty, price, cost,
+        salesCount: 0, lastRestock: new Date().toISOString().split('T')[0]
+      });
+      saveAll();
+      closeModal();
+      showToast('Repuesto registrado');
+      renderPage();
+    }
+
+    function saveEditStock() {
+      const id = document.getElementById('editProdId').value;
+      const idx = stock.findIndex(p => p.id === id);
+      if(idx !== -1) {
+        stock[idx].name = document.getElementById('editProdNombre').value;
+        stock[idx].location = document.getElementById('editProdLoc').value;
+        stock[idx].qty = parseInt(document.getElementById('editProdQty').value) || 0;
+        stock[idx].minQty = parseInt(document.getElementById('editProdMin').value) || 0;
+        stock[idx].price = parseFloat(document.getElementById('editProdPrecio').value) || 0;
+        stock[idx].cost = parseFloat(document.getElementById('editProdCosto').value) || 0;
+        saveAll();
+        closeModal();
+        showToast('Producto actualizado');
+        renderPage();
+      }
+    }
+
+    // ==================== UTILIDADES ====================
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
