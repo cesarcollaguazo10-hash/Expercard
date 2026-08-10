@@ -1498,16 +1498,27 @@ function renderPage() {
     }
 
     // Renderizar página según pestaña activa
-    function renderPage() {
-      const content = document.getElementById('appContent');
-      content.className = "app-content fade-in";
-      
-      if (currentActiveTab === 'repairs') renderRepairs(content);
-      else if (currentActiveTab === 'stock') renderStock(content);
-      else if (currentActiveTab === 'clients') renderClients(content);
-      else if (currentActiveTab === 'reports') renderReports(content);
-    }
+  function renderPage() {
+  const mainContent = document.getElementById('mainContent') || document.querySelector('.main-content') || document.querySelector('main');
+  if (!mainContent) return;
 
+  switch (currentActiveTab) {
+    case 'repairs':
+      renderRepairsTab(mainContent);
+      break;
+    case 'inventory':
+      renderInventoryTab(mainContent);
+      break;
+    case 'clients':
+      renderClientsTab(mainContent);
+      break;
+    case 'reports':
+      renderReportsTab(mainContent);
+      break;
+    default:
+      renderRepairsTab(mainContent);
+  }
+}
     /* MÓDULO DE SERVICIOS */
     function renderRepairs(container) {
       container.innerHTML = `
@@ -1515,97 +1526,74 @@ function renderPage() {
         <div class="empty-state"><p>Módulo de servicios activo.</p></div>
       `;
     }
-
-    /* MÓDULO DE INVENTARIO */
-    function renderStock(container) {
-      container.innerHTML = `
-        <h2 class="page-title">Inventario de Repuestos</h2>
-        <div class="empty-state"><p>Lista de repuestos disponible próximamente.</p></div>
-      `;
-    }
-
-    /* MÓDULO DE CLIENTES (Consulta Relacional a Supabase) */
-  // Función para renderizar el directorio de clientes/vehículos
-async function renderClients(content) {
-  content.innerHTML = `<div class="empty-state"><p>Cargando directorio de clientes...</p></div>`;
-
-  try {
-    // 1. Consulta a Supabase
-    const { data: vehiculos, error } = await _supabase
-      .from('vehiculos')
-      .select(`
-        placa,
-        marca_modelo,
-        usuarios (
-          nombre,
-          telefono
-        )
-      `);
-
-    if (error) {
-      console.error('Error al obtener clientes:', error);
-      content.innerHTML = `<div class="empty-state"><p>Error al cargar los datos desde Supabase.</p></div>`;
-      return;
-    }
-
-    if (!vehiculos || vehiculos.length === 0) {
-      content.innerHTML = `
-        <div class="page-header">
-          <h2 class="page-title" style="margin-bottom:0;">Directorio de Clientes</h2>
-        </div>
-        <div class="empty-state"><p>No hay vehículos o clientes registrados.</p></div>
-      `;
-      return;
-    }
-
-    // 2. Construir el HTML dinámico iterando sobre los datos de Supabase
-    const clientsHTML = vehiculos.map(v => {
-      const clienteNombre = v.usuarios?.nombre || 'Sin Propietario';
-      const clienteTelefono = v.usuarios?.telefono || 'N/A';
-
-      return `
-        <div class="card" style="margin-bottom: 12px; padding: 14px;">
-          <div style="display:flex; justify-between; align-items:center;">
-            <div>
-              <strong style="font-size: 1.1rem; color: var(--text-primary);">${v.placa}</strong>
-              <div style="color: var(--text-muted); font-size:0.9rem;">${v.marca_modelo || 'Modelo no especificado'}</div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-weight:600;">${clienteNombre}</div>
-              <small style="color: var(--accent);">${clienteTelefono}</small>
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    // 3. Renderizar vista final
-    content.innerHTML = `
-      <div class="page-header">
-        <h2 class="page-title" style="margin-bottom:0;">Directorio de Clientes</h2>
-      </div>
-      <div class="section-label">Vehículos y Propietarios (${vehiculos.length})</div>
-      <div>${clientsHTML}</div>
-    `;
-
-  } catch (err) {
-    console.error('Error inesperado:', err);
-    content.innerHTML = `<div class="empty-state"><p>Ocurrió un error al procesar la solicitud.</p></div>`;
+// 2. MÓDULO DE INVENTARIO
+function renderInventoryTab(container) {
+  let html = `
+    <div class="header-section">
+      <h2>Inventario de Repuestos</h2>
+      <button class="btn-primary" onclick="openNewItemModal()">+ Agregar Repuesto</button>
+    </div>
+    <div class="inventory-grid">`;
+  
+  const inventoryData = JSON.parse(localStorage.getItem('ec_inventory')) || [];
+  if (inventoryData.length === 0) {
+    html += `<p class="empty-msg">No hay repuestos registrados en el inventario.</p>`;
+  } else {
+    inventoryData.forEach(item => {
+      html += `
+        <div class="card-item">
+          <h4>${item.name}</h4>
+          <p>Stock: <strong>${item.stock}</strong> | Precio: $${item.price}</p>
+        </div>`;
+    });
   }
+  html += `</div>`;
+  container.innerHTML = html;
 }
 
-// Control central de renderizado según pestaña activa
-async function renderPage() {
-  const content = document.getElementById('appContent');
-  if (!content) return;
+// 3. MÓDULO DE CLIENTES
+function renderClientsTab(container) {
+  let html = `
+    <div class="header-section">
+      <h2>Gestión de Clientes</h2>
+      <button class="btn-primary" onclick="openNewClientModal()">+ Nuevo Cliente</button>
+    </div>
+    <div class="clients-list">`;
   
-  content.className = "app-content fade-in";
-  
-  if (currentActiveTab === 'repairs') renderRepairs(content);
-  else if (currentActiveTab === 'stock') renderStock(content);
-  else if (currentActiveTab === 'clients') await renderClients(content);
-  else if (currentActiveTab === 'reports') renderReports(content);
+  const clientsData = JSON.parse(localStorage.getItem('ec_clients')) || [];
+  if (clientsData.length === 0) {
+    html += `<p class="empty-msg">No hay clientes registrados en el sistema.</p>`;
+  } else {
+    clientsData.forEach(client => {
+      html += `
+        <div class="card-item">
+          <h4>${client.name}</h4>
+          <p>Teléfono: ${client.phone || 'N/A'} | CI/RUC: ${client.dni || 'N/A'}</p>
+        </div>`;
+    });
+  }
+  html += `</div>`;
+  container.innerHTML = html;
 }
+
+// 4. MÓDULO DE REPORTES (Inteligencia de Negocio)
+function renderReportsTab(container) {
+  // Mantiene el diseño actual del panel de métricas e ingresos
+  container.innerHTML = `
+    <h2>Inteligencia de Negocio</h2>
+    <div class="sub-tabs">
+      <button class="tab-btn active">Resumen</button>
+      <button class="tab-btn">Financiero</button>
+      <button class="tab-btn">Inventario</button>
+    </div>
+    <div class="metrics-grid">
+      <div class="metric-card"><h3>3</h3><p>Servicios Totales</p></div>
+      <div class="metric-card"><h3 class="green">$290.00</h3><p>Ingresos</p></div>
+      <div class="metric-card"><h3 class="green">$162.00</h3><p>Ganancia Neta</p></div>
+      <div class="metric-card"><h3 class="red">4</h3><p>Alertas Stock</p></div>
+    </div>`;
+}
+   
 
 // Exportación al ámbito global
 window.pressPin = pressPin;
