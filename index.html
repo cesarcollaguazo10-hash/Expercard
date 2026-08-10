@@ -1464,14 +1464,17 @@ function renderPage() {
       t.innerText = msg; t.classList.add('show');
       setTimeout(() => t.classList.remove('show'), 2500);
     }
-    // 1. CONFIGURACIÓN DE SUPABASE (Debe ir siempre al inicio)
-    const SUPABASE_URL = 'https://eytfpnvilematlfnhhru.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_ywc8gEgfzQibCcu84Kg_MA_nRlmllR0';
-    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+   // no hay un comienzo del escrip falta**
+  <script>
+  // 1. CONFIGURACIÓN DE SUPABASE (SIEMPRE PRIMERO)
+  const SUPABASE_URL = 'https://eytfpnvilematlfnhhru.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_ywc8gEgfzQibCcu84Kg_MA_nR1mllR0';
+  const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Estado global de navegación
-    let currentActiveTab = 'repairs';
-
+  // Estado global
+  let currentActiveTab = 'repairs';
+  
+  // ... resto de tu codigo ...
     // Cambiar de pestaña
     function switchTab(tab) {
       currentActiveTab = tab;
