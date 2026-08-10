@@ -1482,8 +1482,7 @@ function renderPage() {
       t.innerText = msg; t.classList.add('show');
       setTimeout(() => t.classList.remove('show'), 2500);
     }
-   
-  <script>
+
   // 1. CONFIGURACIÓN DE SUPABASE (SIEMPRE PRIMERO)
   const SUPABASE_URL = 'https://eytfpnvilematlfnhhru.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_ywc8gEgfzQibCcu84Kg_MA_nR1mllR0';
@@ -1529,61 +1528,90 @@ function renderPage() {
     }
 
     /* MÓDULO DE CLIENTES (Consulta Relacional a Supabase) */
-    async function renderClients(container) {
-      container.innerHTML = `<div class="empty-state"><p>Cargando clientes...</p></div>`;
+  // Función para renderizar el directorio de clientes/vehículos
+async function renderClients(content) {
+  content.innerHTML = `<div class="empty-state"><p>Cargando directorio de clientes...</p></div>`;
 
-      // Consulta a las tablas relacionales vehiculos y usuarios
-      const { data: vehiculos, error } = await _supabase
-        .from('vehiculos')
-        .select(`
-          placa,
-          marca_modelo,
-          usuarios (
-            nombre,
-            telefono
-          )
-        `);
+  try {
+    // 1. Consulta a Supabase
+    const { data: vehiculos, error } = await _supabase
+      .from('vehiculos')
+      .select(`
+        placa,
+        marca_modelo,
+        usuarios (
+          nombre,
+          telefono
+        )
+      `);
 
-      if (error) {
-        console.error('Error al obtener clientes:', error);
-        container.innerHTML = `<div class="empty-state"><p>Error al cargar los datos desde Supabase.</p></div>`;
-        return;
-      }
+    if (error) {
+      console.error('Error al obtener clientes:', error);
+      content.innerHTML = `<div class="empty-state"><p>Error al cargar los datos desde Supabase.</p></div>`;
+      return;
+    }
 
-      const clientsHTML = (!vehiculos || vehiculos.length === 0)
-        ? `<div class="empty-state"><p>No hay clientes registrados aún.</p></div>`
-        : vehiculos.map(v => `
-            <div class="repair-card">
-              <div class="repair-header">
-                <div style="font-size:16px; font-weight:700; color:var(--text);">${v.usuarios?.nombre || 'Cliente sin nombre'}</div>
-                <span class="part-tag" style="color:var(--accent);">${v.usuarios?.telefono || 'Sin teléfono'}</span>
-              </div>
-              <div class="repair-info">
-                <strong>Vehículo:</strong> ${v.marca_modelo} (${v.placa})
-              </div>
-            </div>
-          `).join('');
-
-      container.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+    if (!vehiculos || vehiculos.length === 0) {
+      content.innerHTML = `
+        <div class="page-header">
           <h2 class="page-title" style="margin-bottom:0;">Directorio de Clientes</h2>
         </div>
-        <div class="section-label">Vehículos y Propietarios (${vehiculos ? vehiculos.length : 0})</div>
-        <div>${clientsHTML}</div>
+        <div class="empty-state"><p>No hay vehículos o clientes registrados.</p></div>
       `;
+      return;
     }
 
-    function renderPage() {
-      const content = document.getElementById('appContent');
-      content.className = "app-content fade-in";
-      if (currentActiveTab === 'repairs') renderRepairs(content);
-      else if (currentActiveTab === 'stock') renderStock(content);
-      else if (currentActiveTab === 'clients') renderClients(content);
-      else if (currentActiveTab === 'reports') renderReports(content);
-    }
+    // 2. Construir el HTML dinámico iterando sobre los datos de Supabase
+    const clientsHTML = vehiculos.map(v => {
+      const clienteNombre = v.usuarios?.nombre || 'Sin Propietario';
+      const clienteTelefono = v.usuarios?.telefono || 'N/A';
 
-    // Exportación de funciones al ámbito global si es necesario
-    window.pressPin = pressPin;
-  </script>
+      return `
+        <div class="card" style="margin-bottom: 12px; padding: 14px;">
+          <div style="display:flex; justify-between; align-items:center;">
+            <div>
+              <strong style="font-size: 1.1rem; color: var(--text-primary);">${v.placa}</strong>
+              <div style="color: var(--text-muted); font-size:0.9rem;">${v.marca_modelo || 'Modelo no especificado'}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:600;">${clienteNombre}</div>
+              <small style="color: var(--accent);">${clienteTelefono}</small>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // 3. Renderizar vista final
+    content.innerHTML = `
+      <div class="page-header">
+        <h2 class="page-title" style="margin-bottom:0;">Directorio de Clientes</h2>
+      </div>
+      <div class="section-label">Vehículos y Propietarios (${vehiculos.length})</div>
+      <div>${clientsHTML}</div>
+    `;
+
+  } catch (err) {
+    console.error('Error inesperado:', err);
+    content.innerHTML = `<div class="empty-state"><p>Ocurrió un error al procesar la solicitud.</p></div>`;
+  }
+}
+
+// Control central de renderizado según pestaña activa
+async function renderPage() {
+  const content = document.getElementById('appContent');
+  if (!content) return;
+  
+  content.className = "app-content fade-in";
+  
+  if (currentActiveTab === 'repairs') renderRepairs(content);
+  else if (currentActiveTab === 'stock') renderStock(content);
+  else if (currentActiveTab === 'clients') await renderClients(content);
+  else if (currentActiveTab === 'reports') renderReports(content);
+}
+
+// Exportación al ámbito global
+window.pressPin = pressPin;
+</script>
 </body>
 </html>
