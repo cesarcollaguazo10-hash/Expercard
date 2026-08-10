@@ -246,15 +246,18 @@
   .edit-btn { flex: 1; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text2); font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
   .edit-btn:hover { border-color: var(--accent); color: var(--accent); }
 
-  /* Donut Chart Styling */
-  .donut-container { position: relative; width: 140px; height: 140px; margin: 10px auto; }
-  .donut-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-  .donut-val { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; }
-  .donut-sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
-  .chart-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 11px; color: var(--text2); }
-  .legend-item { display: flex; align-items: center; gap: 6px; }
-  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
-</style>
+ <head>
+  <!-- Falta agregar la etiqueta de apertura <style> -->
+  <style>
+    /* Donut Chart Styling */
+    .donut-container { position: relative; width: 140px; height: 140px; margin: 10px auto; }
+    .donut-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .donut-val { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; }
+    .donut-sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
+    .chart-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 11px; color: var(--text2); }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  </style>
 </head>
 <body>
 
