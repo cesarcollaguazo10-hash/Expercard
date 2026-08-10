@@ -450,31 +450,46 @@
       }
     }
 
-   // Asegúrate de que esté fuera de cualquier otra función o listener
+  // Declaración de variables globales del PIN (ajusta el PIN correcto según tus necesidades)
+let currentPin = '';
+const correctPin = '1234'; 
+
 function pressPin(val) {
   const errorDiv = document.getElementById('loginError');
   if (errorDiv) errorDiv.classList.remove('show');
 
+  // Lógica para borrar un dígito
   if (val === 'del') {
     if (currentPin.length > 0) {
-      document.getElementById('dot' + currentPin.length).classList.remove('filled');
+      const activeDot = document.getElementById('dot' + currentPin.length);
+      if (activeDot) activeDot.classList.remove('filled');
       currentPin = currentPin.slice(0, -1);
     }
     return;
   }
 
+  // Lógica para ingresar un dígito
   if (currentPin.length < 4) {
     currentPin += val;
-    document.getElementById('dot' + currentPin.length).classList.add('filled');
+    const currentDot = document.getElementById('dot' + currentPin.length);
+    if (currentDot) currentDot.classList.add('filled');
+
+    // Validación al completar los 4 dígitos
     if (currentPin.length === 4) {
       setTimeout(() => {
         if (currentPin === correctPin) {
-          document.getElementById('loginScreen').classList.add('hidden');
-          document.getElementById('appScreen').classList.remove('hidden');
+          const loginScreen = document.getElementById('loginScreen');
+          const appScreen = document.getElementById('appScreen');
+          
+          if (loginScreen) loginScreen.classList.add('hidden');
+          if (appScreen) appScreen.classList.remove('hidden');
+          
           if (typeof showToast === 'function') showToast('Acceso Correcto');
           if (typeof renderPage === 'function') renderPage();
         } else {
           if (errorDiv) errorDiv.classList.add('show');
+          
+          // Marcar puntos en estado de error
           for (let i = 1; i <= 4; i++) {
             const dot = document.getElementById('dot' + i);
             if (dot) {
@@ -482,12 +497,15 @@ function pressPin(val) {
               dot.classList.add('error');
             }
           }
+
+          // Reiniciar puntos y PIN tras la animación de error
           setTimeout(() => {
             for (let i = 1; i <= 4; i++) {
               const dot = document.getElementById('dot' + i);
               if (dot) dot.classList.remove('error');
             }
           }, 500);
+
           currentPin = '';
         }
       }, 180);
@@ -1464,12 +1482,12 @@ function renderPage() {
       t.innerText = msg; t.classList.add('show');
       setTimeout(() => t.classList.remove('show'), 2500);
     }
-   // no hay un comienzo del escrip falta**
+   
   <script>
   // 1. CONFIGURACIÓN DE SUPABASE (SIEMPRE PRIMERO)
   const SUPABASE_URL = 'https://eytfpnvilematlfnhhru.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_ywc8gEgfzQibCcu84Kg_MA_nR1mllR0';
-  const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const _supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
   // Estado global
   let currentActiveTab = 'repairs';
