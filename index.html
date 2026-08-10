@@ -1508,73 +1508,62 @@ function renderPage() {
       `;
     }
 
-   /* MÓDULO DE CLIENTES (Consulta Relacional a Supabase) */
-async function renderClients(container) {
-  container.innerHTML = `<div class="empty-state"><p>Cargando clientes...</p></div>`;
+    /* MÓDULO DE CLIENTES (Consulta Relacional a Supabase) */
+    async function renderClients(container) {
+      container.innerHTML = `<div class="empty-state"><p>Cargando clientes...</p></div>`;
 
-  // Consulta a las tablas relacionales vehiculos y usuarios
-  const { data: vehiculos, error } = await _supabase
-    .from('vehiculos')
-    .select(`
-      placa,
-      marca_modelo,
-      usuarios (
-        nombre,
-        telefono
-      )
-    `);
+      // Consulta a las tablas relacionales vehiculos y usuarios
+      const { data: vehiculos, error } = await _supabase
+        .from('vehiculos')
+        .select(`
+          placa,
+          marca_modelo,
+          usuarios (
+            nombre,
+            telefono
+          )
+        `);
 
-  if (error) {
-    console.error('Error al obtener clientes:', error);
-    container.innerHTML = `<div class="empty-state"><p>Error al cargar los datos desde Supabase.</p></div>`;
-    return;
-  }
+      if (error) {
+        console.error('Error al obtener clientes:', error);
+        container.innerHTML = `<div class="empty-state"><p>Error al cargar los datos desde Supabase.</p></div>`;
+        return;
+      }
 
-  const clientsHTML = (!vehiculos || vehiculos.length === 0)
-    ? `<div class="empty-state"><p>No hay clientes registrados aún.</p></div>`
-    : vehiculos.map(v => `
-        <div class="repair-card">
-          <div class="repair-header">
-            <div style="font-size:16px; font-weight:700; color:var(--text);">${v.usuarios?.nombre || 'Cliente sin nombre'}</div>
-            <span class="part-tag" style="color:var(--accent);">${v.usuarios?.telefono || 'Sin teléfono'}</span>
-          </div>
-          <div class="repair-info">
-            <strong>Vehículo:</strong> ${v.marca_modelo} (${v.placa})
-          </div>
+      const clientsHTML = (!vehiculos || vehiculos.length === 0)
+        ? `<div class="empty-state"><p>No hay clientes registrados aún.</p></div>`
+        : vehiculos.map(v => `
+            <div class="repair-card">
+              <div class="repair-header">
+                <div style="font-size:16px; font-weight:700; color:var(--text);">${v.usuarios?.nombre || 'Cliente sin nombre'}</div>
+                <span class="part-tag" style="color:var(--accent);">${v.usuarios?.telefono || 'Sin teléfono'}</span>
+              </div>
+              <div class="repair-info">
+                <strong>Vehículo:</strong> ${v.marca_modelo} (${v.placa})
+              </div>
+            </div>
+          `).join('');
+
+      container.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+          <h2 class="page-title" style="margin-bottom:0;">Directorio de Clientes</h2>
         </div>
-      `).join('');
-
-  container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
-      <h2 class="page-title" style="margin-bottom:0;">Directorio de Clientes</h2>
-    </div>
-    <div class="section-label">Vehículos y Propietarios (${vehiculos ? vehiculos.length : 0})</div>
-    <div>${clientsHTML}</div>
-  `;
-}
+        <div class="section-label">Vehículos y Propietarios (${vehiculos ? vehiculos.length : 0})</div>
+        <div>${clientsHTML}</div>
+      `;
+    }
 
     function renderPage() {
-  const content = document.getElementById('appContent');
-  content.className = "app-content fade-in";
-  if(currentActiveTab === 'repairs') renderRepairs(content);
-  else if(currentActiveTab === 'stock') renderStock(content);
-  else if(currentActiveTab === 'clients') renderClients(content);
-  else if(currentActiveTab === 'reports') renderReports(content);
-}
+      const content = document.getElementById('appContent');
+      content.className = "app-content fade-in";
+      if (currentActiveTab === 'repairs') renderRepairs(content);
+      else if (currentActiveTab === 'stock') renderStock(content);
+      else if (currentActiveTab === 'clients') renderClients(content);
+      else if (currentActiveTab === 'reports') renderReports(content);
+    }
 
-function renderClients(container) {
-  container.innerHTML = `
-    <h2 class="page-title">Directorio de Clientes</h2>
-    <div class="search-bar">
-      <input type="text" placeholder="Buscar cliente..." id="searchClient">
-    </div>
-    <div class="detail-card">
-      <p style="color:var(--text2); font-size:13px;">Lista de clientes generada automáticamente desde las órdenes de servicio.</p>
-    </div>
-  `;
- 
- window.pressPin = pressPin;
- }
+    // Exportación de funciones al ámbito global si es necesario
+    window.pressPin = pressPin;
   </script>
 </body>
 </html>
