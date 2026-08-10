@@ -1487,9 +1487,8 @@ function renderPage() {
   const _supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
   // Estado global
-  let currentActiveTab = 'repairs';
-  
-  // ... resto de tu codigo ...
+  currentActiveTab = 'repairs';
+ 
     // Cambiar de pestaña
     function switchTab(tab) {
       currentActiveTab = tab;
