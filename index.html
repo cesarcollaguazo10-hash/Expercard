@@ -450,42 +450,50 @@
       }
     }
 
-    function pressPin(val) {
-      const errorDiv = document.getElementById('loginError');
-      errorDiv.classList.remove('show');
-      if(val === 'del') {
-        if(currentPin.length > 0) {
-          document.getElementById('dot'+currentPin.length).classList.remove('filled');
-          currentPin = currentPin.slice(0, -1);
-        }
-        return;
-      }
-      if(currentPin.length < 4) {
-        currentPin += val;
-        document.getElementById('dot'+currentPin.length).classList.add('filled');
-        if(currentPin.length === 4) {
-          setTimeout(() => {
-            if(currentPin === correctPin) {
-              document.getElementById('loginScreen').classList.add('hidden');
-              document.getElementById('appScreen').classList.remove('hidden');
-              showToast('Acceso Correcto');
-              renderPage();
-            } else {
-              errorDiv.classList.add('show');
-              for(let i=1; i<=4; i++) {
-                document.getElementById('dot'+i).classList.remove('filled');
-                document.getElementById('dot'+i).classList.add('error');
-              }
-              setTimeout(() => {
-                for(let i=1; i<=4; i++) document.getElementById('dot'+i).classList.remove('error');
-              }, 500);
-              currentPin = '';
-            }
-          }, 180);
-        }
-      }
-    }
+   // Asegúrate de que esté fuera de cualquier otra función o listener
+function pressPin(val) {
+  const errorDiv = document.getElementById('loginError');
+  if (errorDiv) errorDiv.classList.remove('show');
 
+  if (val === 'del') {
+    if (currentPin.length > 0) {
+      document.getElementById('dot' + currentPin.length).classList.remove('filled');
+      currentPin = currentPin.slice(0, -1);
+    }
+    return;
+  }
+
+  if (currentPin.length < 4) {
+    currentPin += val;
+    document.getElementById('dot' + currentPin.length).classList.add('filled');
+    if (currentPin.length === 4) {
+      setTimeout(() => {
+        if (currentPin === correctPin) {
+          document.getElementById('loginScreen').classList.add('hidden');
+          document.getElementById('appScreen').classList.remove('hidden');
+          if (typeof showToast === 'function') showToast('Acceso Correcto');
+          if (typeof renderPage === 'function') renderPage();
+        } else {
+          if (errorDiv) errorDiv.classList.add('show');
+          for (let i = 1; i <= 4; i++) {
+            const dot = document.getElementById('dot' + i);
+            if (dot) {
+              dot.classList.remove('filled');
+              dot.classList.add('error');
+            }
+          }
+          setTimeout(() => {
+            for (let i = 1; i <= 4; i++) {
+              const dot = document.getElementById('dot' + i);
+              if (dot) dot.classList.remove('error');
+            }
+          }, 500);
+          currentPin = '';
+        }
+      }, 180);
+    }
+  }
+}
     function switchTab(tabName) {
       currentActiveTab = tabName;
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
@@ -1545,13 +1553,28 @@ async function renderClients(container) {
   `;
 }
 
-    /* MÓDULO DE REPORTES */
-    function renderReports(container) {
-      container.innerHTML = `
-        <h2 class="page-title">Reportes y Estadísticas</h2>
-        <div class="empty-state"><p>Módulo de reportes en construcción.</p></div>
-      `;
-    }
+    function renderPage() {
+  const content = document.getElementById('appContent');
+  content.className = "app-content fade-in";
+  if(currentActiveTab === 'repairs') renderRepairs(content);
+  else if(currentActiveTab === 'stock') renderStock(content);
+  else if(currentActiveTab === 'clients') renderClients(content);
+  else if(currentActiveTab === 'reports') renderReports(content);
+}
+
+function renderClients(container) {
+  container.innerHTML = `
+    <h2 class="page-title">Directorio de Clientes</h2>
+    <div class="search-bar">
+      <input type="text" placeholder="Buscar cliente..." id="searchClient">
+    </div>
+    <div class="detail-card">
+      <p style="color:var(--text2); font-size:13px;">Lista de clientes generada automáticamente desde las órdenes de servicio.</p>
+    </div>
+  `;
+ 
+ window.pressPin = pressPin;
+ }
   </script>
 </body>
 </html>
